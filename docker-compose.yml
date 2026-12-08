@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    container_name: contabilidad
+    ports:
+      - "3000:3000"
+    environment:
+      - DB_PATH=/app/data/contabilidad.db
+      - TZ=America/La_Paz
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

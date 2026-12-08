@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Contabilidad · Mis Gastos</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <div>
+          <h1>Mis Gastos</h1>
+          <p class="subtitle">Control diario de gastos</p>
+        </div>
+        <div class="header-actions">
+          <button id="reset-btn" class="btn btn-ghost btn-danger" type="button">Reiniciar</button>
+          <button id="settings-btn" class="btn btn-ghost" type="button">Límite</button>
+        </div>
+      </header>
+
+      <section class="summary-card" id="summary"></section>
+
+      <section class="card">
+        <form id="expense-form" class="expense-form" autocomplete="off">
+          <input
+            type="number"
+            name="amount"
+            step="0.01"
+            min="0.01"
+            placeholder="Monto"
+            required
+            inputmode="decimal"
+          />
+          <input type="text" name="description" placeholder="Descripción (opcional)" />
+          <input type="date" name="date" required />
+          <button class="btn btn-primary" type="submit">Agregar gasto</button>
+        </form>
+        <p class="error" id="form-error" hidden></p>
+      </section>
+
+      <nav class="view-tabs" id="view-tabs">
+        <button type="button" data-view="day" class="active">Hoy</button>
+        <button type="button" data-view="month">Este mes</button>
+        <button type="button" data-view="all">Todo</button>
+      </nav>
+
+      <section id="expense-list" class="expense-list"></section>
+
+      <section class="history">
+        <h2 class="section-title">Gastos por mes</h2>
+        <div id="history-list" class="history-list"></div>
+      </section>
+    </div>
+
+    <dialog id="settings-dialog">
+      <form id="settings-form" method="dialog" autocomplete="off">
+        <h2>Configurar límite de gasto</h2>
+        <label class="switch-field">
+          <input type="checkbox" name="noLimit" />
+          <span>Sin límite (solo contar los gastos)</span>
+        </label>
+        <label class="field">
+          <span>Monto límite</span>
+          <input type="number" name="limitAmount" step="0.01" min="0" required />
+        </label>
+        <label class="field">
+          <span>Periodo del límite</span>
+          <select name="period">
+            <option value="day">Diario</option>
+            <option value="month">Mensual</option>
+          </select>
+        </label>
+        <p class="hint">
+          Cuando el gasto supere el límite, el saldo restante se mostrará en negativo.
+        </p>
+        <div class="dialog-actions">
+          <button type="button" id="cancel-settings" class="btn btn-ghost">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
