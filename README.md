@@ -56,12 +56,12 @@ Pasos:
    ```
 2. Importa el repo en Vercel.
 3. En **Settings → Environment Variables** agrega `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`.
-4. Deploy. El frontend se sirve estático y `/api/*` corre como función serverless (`api/[...path].ts`). Las tablas se crean solas en el primer request.
+4. Deploy. El frontend se sirve estático y `/api/*` corre como función serverless (`api/index.ts`). Las tablas se crean solas en el primer request.
 
 Archivos de Vercel:
 
 - `vercel.json`: build del frontend y configuración de la función.
-- `api/[...path].ts`: entrada serverless que reutiliza el mismo backend Express.
+- `api/index.ts`: entrada serverless que reutiliza el mismo backend Express.
 - `package.json` (raíz): dependencias de la función serverless.
 
 > Si trabajas sin Turso en local/Docker, no definas `TURSO_DATABASE_URL` y se usará el archivo SQLite.
@@ -91,7 +91,7 @@ Archivos de Vercel:
 ```
 backend/            API Express + libSQL (TypeScript)
 frontend/           Interfaz Vite + TypeScript
-api/[...path].ts    Entrada serverless para Vercel
+api/index.ts        Entrada serverless para Vercel
 vercel.json         Configuración de deploy en Vercel
 package.json        Dependencias de la función serverless (raíz)
 Dockerfile          Imagen multi-stage
