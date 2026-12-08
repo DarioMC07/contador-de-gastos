@@ -4,7 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { expensesRouter } from './routes/expenses';
 import { settingsRouter, summaryRouter } from './routes/settings';
-import { ensureDb } from './db';
+import { DbConfigError, ensureDb } from './db';
 
 const app = express();
 app.use(express.json());
@@ -48,7 +48,9 @@ app.use(
     _next: express.NextFunction
   ) => {
     console.error(err);
-    res.status(500).json({ error: 'Error interno del servidor.' });
+    const message =
+      err instanceof DbConfigError ? err.message : 'Error interno del servidor.';
+    res.status(500).json({ error: message });
   }
 );
 

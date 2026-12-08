@@ -1,9 +1,17 @@
-import type { Client } from '@libsql/client';
+import type { Client, InStatement, ResultSet } from '@libsql/client';
+import { createClient as createWebClient } from '@libsql/client/web';
 import fs from 'fs';
 import path from 'path';
 import type { Period, Settings } from './types';
 
-const remoteUrl = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL;
+export class DbConfigError extends Error {}
+
+function getRemoteConfig(): { url: string; authToken?: string } | null {
+  const url = (process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || '').trim();
+  if (!url) return null;
+  const authToken = process.env.TURSO_AUTH_TOKEN?.trim() || undefined;
+  return { url, authToken };
+}
 
 function resolveLocalUrl(): string {
   const dbPath =
@@ -12,21 +20,45 @@ function resolveLocalUrl(): string {
   return `file:${dbPath.replace(/\\/g, '/')}`;
 }
 
-function createDbClient(): Client {
-  if (remoteUrl) {
-    // En Vercel/serverless usamos el cliente HTTP (sin binarios nativos).
-    const { createClient } = require('@libsql/client/web') as typeof import('@libsql/client/web');
-    return createClient({ url: remoteUrl, authToken: process.env.TURSO_AUTH_TOKEN });
+let clientPromise: Promise<Client> | null = null;
+
+async function createDbClient(): Promise<Client> {
+  const remote = getRemoteConfig();
+  if (remote) {
+    return createWebClient({ url: remote.url, authToken: remote.authToken });
   }
 
-  const { createClient } = require('@libsql/client') as typeof import('@libsql/client');
+  if (process.env.VERCEL) {
+    throw new DbConfigError(
+      'Falta configurar TURSO_DATABASE_URL y TURSO_AUTH_TOKEN en las variables de entorno de Vercel.'
+    );
+  }
+
+  const { createClient } = await import('@libsql/client');
   return createClient({ url: resolveLocalUrl() });
 }
 
-export const db = createDbClient();
+function getClient(): Promise<Client> {
+  if (!clientPromise) {
+    clientPromise = createDbClient().catch((err) => {
+      clientPromise = null;
+      throw err;
+    });
+  }
+  return clientPromise;
+}
+
+export const db = {
+  async execute(stmt: InStatement): Promise<ResultSet> {
+    const client = await getClient();
+    return client.execute(stmt);
+  },
+};
 
 async function initDb(): Promise<void> {
-  await db.execute(`
+  const client = await getClient();
+
+  await client.execute(`
     CREATE TABLE IF NOT EXISTS expenses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       amount REAL NOT NULL CHECK (amount > 0),
@@ -36,7 +68,7 @@ async function initDb(): Promise<void> {
     );
   `);
 
-  await db.execute(`
+  await client.execute(`
     CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       limit_amount REAL NOT NULL DEFAULT 0,
@@ -46,17 +78,17 @@ async function initDb(): Promise<void> {
     );
   `);
 
-  const columns = await db.execute('PRAGMA table_info(settings)');
+  const columns = await client.execute('PRAGMA table_info(settings)');
   const names = columns.rows.map((row) => String(row.name));
   if (!names.includes('limit_enabled')) {
-    await db.execute(
+    await client.execute(
       'ALTER TABLE settings ADD COLUMN limit_enabled INTEGER NOT NULL DEFAULT 1'
     );
   }
 
-  const countResult = await db.execute('SELECT COUNT(*) AS c FROM settings');
+  const countResult = await client.execute('SELECT COUNT(*) AS c FROM settings');
   if (Number(countResult.rows[0].c) === 0) {
-    await db.execute(
+    await client.execute(
       "INSERT INTO settings (id, limit_amount, period) VALUES (1, 0, 'month')"
     );
   }
